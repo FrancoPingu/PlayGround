@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#070605">
+  <meta name="description" content="5 Noches con tu Tío Alfredo: un fan game 3D de terror y humor inspirado en Five Nights at Freddy's. Vigila las cámaras, dispara a los animatrónicos y sobrevive hasta las 6:00 AM.">
+  <title>5 Noches con tu Tío Alfredo</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="game">
+    <canvas id="scene" aria-label="Oficina de seguridad en 3D"></canvas>
+
+    <div id="fx-noise" class="fx"></div>
+    <div id="fx-scanlines" class="fx"></div>
+    <div id="fx-vignette" class="fx"></div>
+    <div id="fx-flicker" class="fx"></div>
+    <div id="franco-grade" class="fx"></div>
+    <div id="flash"></div>
+
+    <!-- ============ HUD ============ -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="hud-night"><span class="eyebrow-mini">TURNO DE NOCHE</span><strong id="hud-night">NOCHE 1</strong></div>
+          <div class="hud-time" id="hud-time">12:00 AM</div>
+        </div>
+        <div class="hud-right">
+          <div id="hud-perreos" class="hud-perreos hidden"><span class="perreo-icon">♪</span> PERREOS <b id="perreo-count">0</b></div>
+          <div id="hud-ammo" class="hud-ammo">
+            <span class="ammo-label">MUNICIÓN</span>
+            <div class="ammo-numbers"><span id="ammo-mag">6</span><span class="ammo-reserve">/ <span id="ammo-reserve">18</span></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="crosshair"><i></i></div>
+      <button id="btn-pause-mobile" class="touch-pause" aria-label="Pausa">❚❚</button>
+      <div id="threat-arrow" class="hidden"><span class="threat-arrow-icon">◀</span><span class="threat-arrow-label"></span></div>
+      <div id="reload-bar" class="hidden"><div class="reload-fill"></div><span>RECARGANDO</span></div>
+      <div id="subtitle"></div>
+      <div id="hint-bar"><span><kbd>C</kbd> CÁMARAS</span><span><kbd>CLIC</kbd> DISPARAR</span><span><kbd>R</kbd> RECARGAR</span></div>
+
+      <div id="tutorial-card" class="hidden">
+        <button id="tutorial-close" aria-label="Cerrar consejos">×</button>
+        <div class="tutorial-title">TU PRIMER TURNO</div>
+        <p>Los animatrónicos avanzan por las cámaras. Cuando uno entre en la oficina, <b>gira, apunta y dispara</b>.</p>
+        <p class="dim">Recarga con <kbd>R</kbd>. Abre las cámaras con <kbd>C</kbd>. Si los ves perreando, están distraídos.</p>
+        <p class="franco-hint">Y si ves a Franco... ya es tarde.</p>
+      </div>
+
+      <div id="lock-prompt" class="hidden">CLIC PARA RECUPERAR EL CONTROL</div>
+
+      <div id="mobile-controls">
+        <button id="btn-cam-mobile" class="touch-btn small" aria-label="Abrir cámaras">CÁMARAS</button>
+        <button id="btn-reload-mobile" class="touch-btn small" aria-label="Recargar">RECARGAR</button>
+        <button id="btn-fire-mobile" class="touch-btn fire" aria-label="Disparar"><span>DISPARAR</span></button>
+      </div>
+    </div>
+
+    <!-- ============ CÁMARAS ============ -->
+    <div id="camera-ui" class="hidden">
+      <div class="cam-topbar">
+        <span class="rec"><i></i> REC</span>
+        <span class="cam-id">CAM <b id="cam-num">01</b></span>
+        <span class="cam-system">ALFREDO'S SECURITY SYSTEM v1.6</span>
+        <span class="cam-signal">SEÑAL <b>▮▮▮</b>▯</span>
+        <span class="cam-clock" id="cam-clock">12:00 AM</span>
+      </div>
+
+      <div class="cam-label">
+        <div class="cam-name" id="cam-name">ESCENARIO</div>
+        <div class="cam-desc" id="cam-desc">ZONA DE ESPECTÁCULOS</div>
+      </div>
+
+      <div class="cam-map" id="cam-map" aria-label="Mapa de cámaras"></div>
+
+      <div id="cam-toast" class="cam-toast"></div>
+
+      <button id="cam-close" class="cam-close">VOLVER A LA OFICINA <kbd>C</kbd></button>
+
+      <div class="cam-scanlines"></div>
+      <div class="cam-noise" id="cam-noise"></div>
+      <div class="cam-vignette"></div>
+      <div class="cam-flicker"></div>
+      <div class="cam-record"><span>●</span> GRABANDO</div>
+    </div>
+
+    <!-- ============ AVISO DE NOCHE ============ -->
+    <div id="banner" class="hidden">
+      <div class="banner-kicker">ALFREDO'S PIZZA — TURNO NOCTURNO</div>
+      <div class="banner-night" id="banner-night">NOCHE 1</div>
+      <div class="banner-hours">12:00 AM — 6:00 AM</div>
+    </div>
+
+    <!-- ============ MENÚ ============ -->
+    <section id="menu" class="screen menu-screen">
+      <div class="menu-scrim"></div>
+      <div class="menu-wrap">
+        <header class="menu-head">
+          <div class="fan-tag">FAN GAME NO OFICIAL · INSPIRADO EN FNAF</div>
+          <h1 class="logo">
+            <span class="logo-five">5</span>
+            <span class="logo-line">NOCHES</span>
+            <span class="logo-sub">con tu tío</span>
+            <span class="logo-name">ALFREDO</span>
+          </h1>
+          <p class="tagline">El turno de noche no estaba en el contrato.</p>
+        </header>
+
+        <div class="menu-panel">
+          <div class="panel-label">SELECCIONA TU TURNO</div>
+          <div id="night-list" class="night-list"></div>
+          <button id="btn-start" class="btn btn-primary" aria-label="Start">EMPEZAR NOCHE 1</button>
+          <div class="menu-links">
+            <button id="btn-howto" class="link-btn">CÓMO JUGAR</button>
+            <button id="btn-credits" class="link-btn">CRÉDITOS</button>
+            <button id="btn-mute" class="link-btn" aria-pressed="false">SONIDO: ON</button>
+          </div>
+          <div class="save-line" id="save-line">PROGRESO: NOCHE 1 DESBLOQUEADA</div>
+        </div>
+
+        <footer class="menu-foot">
+          <p>Contiene sustos repentinos, disparos y un animatrónico que perrea.</p>
+          <p class="dim">No recomendado para tíos impresionables. Juega con auriculares.</p>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ============ CÓMO JUGAR ============ -->
+    <section id="howto" class="screen sheet-screen hidden">
+      <div class="sheet">
+        <div class="sheet-head">
+          <span class="sheet-kicker">MANUAL DE SUPERVIVENCIA</span>
+          <h2>CÓMO SOBREVIVIR AL TURNO</h2>
+          <button class="sheet-close" data-close="howto" aria-label="Cerrar">×</button>
+        </div>
+        <div class="sheet-grid">
+          <article class="rule">
+            <div class="rule-num">01</div>
+            <h3>VIGILA LAS 6 CÁMARAS</h3>
+            <p>Pulsa <kbd>C</kbd> o <kbd>TAB</kbd> para abrir el monitor. Usa <kbd>1</kbd>–<kbd>6</kbd> o el mapa para cambiar de cámara.</p>
+          </article>
+          <article class="rule">
+            <div class="rule-num">02</div>
+            <h3>DISPARA SI LLEGAN</h3>
+            <p>Cuando un animatrónico entre en tu oficina, aparecerá una flecha roja. Gira con el ratón, apunta y haz <b>clic</b> para disparar.</p>
+          </article>
+          <article class="rule">
+            <div class="rule-num">03</div>
+            <h3>RECARGA A TIEMPO</h3>
+            <p>El revólver tiene <b>6 balas</b>. Pulsa <kbd>R</kbd> para recargar. La munición es limitada: no dispares al aire.</p>
+          </article>
+          <article class="rule">
+            <div class="rule-num">04</div>
+            <h3>EL PERREO DISTRAE</h3>
+            <p>A veces, un animatrónico se pone a perrear delante de la cámara. Mientras perrea, se olvida de avanzar. Aprovéchalo.</p>
+          </article>
+          <article class="rule">
+            <div class="rule-num">05</div>
+            <h3>NO EXISTE FRANCO</h3>
+            <p>Los dibujos de las paredes dicen que hay un animatrónico secreto llamado Franco. Los dibujos mienten. Ojalá.</p>
+          </article>
+          <article class="rule">
+            <div class="rule-num">06</div>
+            <h3>SOBREVIVE HASTA LAS 6</h3>
+            <p>Cinco noches. Cada una más rápida que la anterior. La barra de tiempo está arriba: aguanta hasta las 6:00 AM.</p>
+          </article>
+        </div>
+        <div class="controls-row">
+          <span><kbd>RATÓN</kbd> MIRAR</span>
+          <span><kbd>CLIC</kbd> DISPARAR</span>
+          <span><kbd>R</kbd> RECARGAR</span>
+          <span><kbd>C</kbd> CÁMARAS</span>
+          <span><kbd>P</kbd> PAUSA</span>
+          <span><kbd>M</kbd> SILENCIO</span>
+        </div>
+        <div class="sheet-actions">
+          <button class="btn btn-primary" data-close="howto">ENTENDIDO</button>
+        </div>
+        <div class="mobile-note">En móvil: arrastra para mirar y usa los botones en pantalla.</div>
+      </div>
+    </section>
+
+    <!-- ============ CRÉDITOS ============ -->
+    <section id="credits" class="screen sheet-screen hidden">
+      <div class="sheet narrow">
+        <div class="sheet-head">
+          <span class="sheet-kicker">SOBRE ESTE JUEGO</span>
+          <h2>CRÉDITOS</h2>
+          <button class="sheet-close" data-close="credits" aria-label="Cerrar">×</button>
+        </div>
+        <p><b>5 Noches con tu Tío Alfredo</b> es un fan game no oficial de terror y humor, inspirado en la mecánica de <i>Five Nights at Freddy's</i>. No está afiliado a Scott Cawthon ni a Steel Wool Studios.</p>
+        <p>Escenario 3D, personajes, texturas y sonido generados por procedimientos en tiempo real con Three.js y Web Audio. Sin modelos externos.</p>
+        <p>Protagonista de la velada: <b>Franco</b>, el pingüino que no debía existir.</p>
+        <p class="dim">Hecho para navegador. Mejor con auriculares y la luz apagada.</p>
+        <div class="sheet-actions">
+          <button class="btn btn-primary" data-close="credits">VOLVER</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PAUSA ============ -->
+    <section id="pause" class="screen pause-screen hidden">
+      <div class="pause-card">
+        <span class="sheet-kicker">TURNO EN PAUSA</span>
+        <h2>PAUSA</h2>
+        <p class="dim">Los animatrónicos también esperan. Más o menos.</p>
+        <div class="settings">
+          <label>VOLUMEN <input id="vol-slider" type="range" min="0" max="100" value="85"></label>
+          <label>SENSIBILIDAD <input id="sens-slider" type="range" min="20" max="200" value="100"></label>
+        </div>
+        <div class="pause-actions">
+          <button id="btn-resume" class="btn btn-primary">SEGUIR JUGANDO</button>
+          <button id="btn-restart" class="btn">REINICIAR NOCHE</button>
+          <button id="btn-fullscreen" class="btn">PANTALLA COMPLETA</button>
+          <button id="btn-pause-menu" class="btn btn-ghost">MENÚ PRINCIPAL</button>
+        </div>
+        <p class="tiny">La noche continúa exactamente donde la dejaste.</p>
+      </div>
+    </section>
+
+    <!-- ============ MUERTE ============ -->
+    <section id="death" class="screen death-screen hidden">
+      <div class="death-scrim"></div>
+      <div class="death-content">
+        <div class="death-kicker">FIN DEL TURNO</div>
+        <h2 id="death-title">TE ATRAPARON</h2>
+        <p id="death-text">Los animatrónicos no respetan el horario de descanso.</p>
+        <div id="death-stats" class="stats-row"></div>
+        <div class="row-actions">
+          <button id="btn-retry" class="btn btn-primary">REINTENTAR NOCHE</button>
+          <button id="btn-death-menu" class="btn">MENÚ</button>
+        </div>
+        <p class="tiny" id="death-tiny">Noche 1 · 5 Noches con tu Tío Alfredo</p>
+      </div>
+    </section>
+
+    <!-- ============ VICTORIA ============ -->
+    <section id="win" class="screen win-screen hidden">
+      <div class="win-scrim"></div>
+      <div class="win-content">
+        <div class="win-time">6:00 AM</div>
+        <div class="win-kicker" id="win-kicker">TURNO COMPLETADO</div>
+        <h2 id="win-title">SOBREVIVISTE A LA NOCHE 1</h2>
+        <p id="win-text">El sol entra por las rendijas. Alfredo vuelve a sonreír.</p>
+        <div id="win-stats" class="stats-row"></div>
+        <div class="row-actions">
+          <button id="btn-next-night" class="btn btn-primary">SIGUIENTE NOCHE</button>
+          <button id="btn-win-menu" class="btn">MENÚ</button>
+        </div>
+        <p class="tiny" id="win-tiny">Noche 1 · 5 Noches con tu Tío Alfredo</p>
+      </div>
+    </section>
+
+    <div id="rotate-warning">
+      <div class="rotate-icon">↻</div>
+      <p>Gira el teléfono para vigilar mejor la oficina.</p>
+    </div>
+
+    <noscript>
+      <div class="noscript">Este juego necesita JavaScript y WebGL para funcionar.</div>
+    </noscript>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
